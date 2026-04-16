@@ -1,6 +1,6 @@
 # SGEmu (Python)
 
-Python 3.10+ port of the Shattered Galaxy server emulator. Runs **login** and **game** TCP servers in a **single process** with a shared in-memory login queue (no RPC).
+This repository is a **fork** of [sinni800/sgemu](https://github.com/sinni800/sgemu) on GitHub—the upstream Shattered Galaxy server emulator (Go). This fork is a **Python 3.10+** port developed separately from that Go codebase. It runs **login** and **game** TCP servers in a **single process** with a shared in-memory login queue (no RPC).
 
 ## Requirements
 
