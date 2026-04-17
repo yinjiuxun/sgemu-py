@@ -41,12 +41,15 @@ class LClient:
 
     async def run(self) -> None:
         try:
+            log.info("Login client CONNECTED from %s", self.ip)
             self.packet = SGPacket()
             self.packet.index = 0
             await send_welcome(self)
             await self._receive_loop()
-        except (ConnectionError, asyncio.CancelledError, BrokenPipeError):
-            pass
+        except (ConnectionError, asyncio.CancelledError, BrokenPipeError) as e:
+            log.info("Connection terminated: %s", e)
+        except Exception as e:
+            log.exception("Unexpected error in client loop: %s", e)
         finally:
             await self._on_disconnect()
 
@@ -59,8 +62,13 @@ class LClient:
             op = p.read_byte()
             fn = handlers.HANDLERS.get(op)
             if fn is None:
-                log.warning("unregistered opcode %s", op)
+                hexdump = " ".join(f"{b:02x}" for b in bytes(p.buffer[:64]))
+                log.warning(
+                    "unregistered opcode %s (0x%02x)  payload(%d bytes): %s",
+                    op, op, len(p.buffer), hexdump,
+                )
                 return
+            log.info("dispatch opcode %s (0x%02x) -> %s", op, op, fn.__name__)
             await fn(self, p)
 
         while True:
@@ -73,11 +81,15 @@ class LClient:
             op = packet.buffer[3]
             if should_encrypt_send(op):
                 packet.w_skip(2)
-                encrypt_packet(packet.buffer[: packet.index], self.key)
+                encrypt_packet(memoryview(packet.buffer)[: packet.index], self.key)
                 packet.encrypted = True
                 self.key = (self.key + 1) & 0xFF
         packet.write_len()
-        self.writer.write(bytes(packet.buffer[: packet.index]))
+        raw = bytes(packet.buffer[: packet.index])
+        op_byte = raw[3] if len(raw) > 3 else 0
+        hexdump = " ".join(f"{b:02x}" for b in raw[:64])
+        log.info("send op %s (0x%02x) %d bytes: %s", op_byte, op_byte, len(raw), hexdump)
+        self.writer.write(raw)
         await self.writer.drain()
 
     async def send_raw(self, packet: SGPacket) -> None:

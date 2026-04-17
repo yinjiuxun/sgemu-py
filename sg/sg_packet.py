@@ -91,6 +91,8 @@ async def read_packet_from_stream(
     Read framed 0xAA packets. Accumulates into packet.buffer; packet.index = received byte count.
     Returns -1 on EOF, -2 bad header, -3 decrypt failure.
     """
+    import logging as _logging
+    _log = _logging.getLogger("sg.sg_packet")
     while True:
         try:
             chunk = await reader.read(4096)
@@ -98,6 +100,7 @@ async def read_packet_from_stream(
             return -1
         if not chunk:
             return -1
+        _log.info("raw recv %d bytes: %s", len(chunk), " ".join(f"{b:02x}" for b in chunk[:96]))
 
         need = packet.index + len(chunk)
         if need > len(packet.buffer):
@@ -121,7 +124,9 @@ async def read_packet_from_stream(
                 if should_decrypt_receive(op):
                     dec, ok = decrypt_packet(temp)
                     if not ok:
+                        _log.warning("decrypt FAILED for op=0x%02x len=%d", op, length)
                         return -3
+                    _log.info("decrypted op=0x%02x -> dec[0]=0x%02x dec len=%d", op, dec[0] if dec else -1, len(dec))
                     payload = dec
                 else:
                     payload = memoryview(temp)[3 : length + 3]

@@ -126,7 +126,7 @@ class GClient:
             op = packet.buffer[3]
             if should_encrypt_send(op):
                 packet.w_skip(2)
-                encrypt_packet(packet.buffer[: packet.index], self.key)
+                encrypt_packet(memoryview(packet.buffer)[: packet.index], self.key)
                 packet.encrypted = True
                 self.key = (self.key + 1) & 0xFF
         packet.write_len()

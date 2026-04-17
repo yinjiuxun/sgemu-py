@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import binascii
 import logging
 from typing import TYPE_CHECKING, Any, Optional
 
@@ -56,7 +55,7 @@ def clear_database() -> None:
 def new_id() -> str:
     """Hex string of ObjectId bytes (matches Go hex.EncodeToString)."""
     oid = ObjectId()
-    return binascii.hexlify(bytes(oid)).decode("ascii")
+    return oid.binary.hex()
 
 
 def new_iid(collection: Collection) -> int:
