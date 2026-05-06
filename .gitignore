@@ -37,3 +37,6 @@ dist/
 
 # Local runtime artifacts
 *.log
+
+# Extracted game .dat archives (large binaries)
+extracted/
